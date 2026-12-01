@@ -70,8 +70,18 @@ for l in ru en Base; do
   printf '"CFBundleName" = "Мирум доступ";\n"CFBundleDisplayName" = "Мирум доступ";\n' > "$APP/Contents/Resources/$l.lproj/InfoPlist.strings"
 done
 
-# 9. Подпись: пока без Developer ID — единая ad-hoc подпись (иначе разные Team ID и приложение не запускается)
-codesign --force --deep -s - "$APP"
+# 9. Подпись. Если в связке ключей есть Developer ID — подписываем им (с hardened runtime) и потом
+#    отправляем в Apple на нотаризацию. Если нет — ad-hoc подпись, macOS будет предупреждать при открытии.
+APP_ID="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)"
+PKG_ID="$(security find-identity -v | sed -n 's/.*"\(Developer ID Installer: [^"]*\)".*/\1/p' | head -1)"
+NOTARY_PROFILE="${MIRUM_NOTARY_PROFILE:-mirum-notary}"   # пароль хранится только в связке ключей (notarytool store-credentials)
+if [ -n "$APP_ID" ]; then
+  bash .github/scripts/sign-macos-app.sh "$APP" "$APP_ID" ./flutter/macos/Runner/Release.entitlements
+  codesign --verify --deep --strict "$APP"
+else
+  echo "Developer ID не найден: ad-hoc подпись"
+  codesign --force --deep -s - "$APP"
+fi
 "$APP/Contents/MacOS/Mirum" --version
 
 # 10. Mirum.pkg: наш фон, кнопка «Установить», ставит в «Программы», после установки удаляет себя
@@ -85,6 +95,14 @@ pkgbuild --root "$OUT/root" --component-plist "$OUT/component.plist" --install-l
   --identifier tech.mirum.dostup --version "$VER" --scripts "$PKGD/scripts" "$OUT/mirum-app.pkg" >/dev/null
 cp "$PKGD/resources/"* "$OUT/res/"
 sed "s/VERSION/$VER/" "$PKGD/distribution.xml" > "$OUT/distribution.xml"
-productbuild --distribution "$OUT/distribution.xml" --resources "$OUT/res" --package-path "$OUT" "$OUT/Mirum.pkg" >/dev/null
+SIGN_PKG=(); [ -n "$PKG_ID" ] && SIGN_PKG=(--sign "$PKG_ID" --timestamp)
+productbuild --distribution "$OUT/distribution.xml" --resources "$OUT/res" --package-path "$OUT" ${SIGN_PKG[@]+"${SIGN_PKG[@]}"} "$OUT/Mirum.pkg" >/dev/null
+
+# 11. Нотаризация в Apple: без неё macOS пишет «не удалось проверить на вредоносное ПО»
+if [ -n "$APP_ID" ] && [ -n "$PKG_ID" ]; then
+  xcrun notarytool submit "$OUT/Mirum.pkg" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$OUT/Mirum.pkg"
+  spctl -a -vv -t install "$OUT/Mirum.pkg"
+fi
 shasum -a 256 "$OUT/Mirum.pkg"
 echo "Готово: $OUT/Mirum.pkg"
