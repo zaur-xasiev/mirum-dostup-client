@@ -41,6 +41,21 @@ rep "$SRC/flutter/lib/common.dart" 'String getWindowName({WindowType? overrideTy
   final name = bind.mainGetAppNameSync();' "String getWindowName({WindowType? overrideType}) {
   final name = '$DISPLAY_NAME';"
 rep "$SRC/flutter/lib/main.dart" '              : bind.mainGetAppNameSync(),' "              : '$DISPLAY_NAME',"
+# Заголовок вкладок в Windows был вписан как "RustDesk"
+rep "$SRC/flutter/lib/desktop/widgets/tabbar_widget.dart" '"RustDesk",
+                              style: TextStyle(fontSize: 13),' "\"$DISPLAY_NAME\",
+                              style: TextStyle(fontSize: 13),"
+# Тексты интерфейса: RustDesk сам заменяет слово «RustDesk» на имя приложения (Mirum), ставим видимое имя.
+# Строка «Основано на RustDesk» (powered_by_me) остаётся как есть — это упоминание автора.
+rep "$SRC/src/lang.rs" '                if !app_name.contains("RustDesk") {
+                    s = s.replace("RustDesk", &app_name);' "                if !app_name.contains(\"RustDesk\") {
+                    s = s.replace(\"RustDesk\", \"$DISPLAY_NAME\");"
+# Меню Mac: «О программе», «Скрыть», «Завершить»
+XIB="$SRC/flutter/macos/Runner/Base.lproj/MainMenu.xib"
+rep "$XIB" 'title="About APP_NAME"' "title=\"О программе «$DISPLAY_NAME»\""
+rep "$XIB" 'title="Hide APP_NAME"' "title=\"Скрыть $DISPLAY_NAME\""
+rep "$XIB" 'title="Quit APP_NAME"' "title=\"Завершить $DISPLAY_NAME\""
+perl -pi -e "s/title=\"APP_NAME\"/title=\"$DISPLAY_NAME\"/g" "$XIB"
 
 # 4. Логотип внутри приложения и иконки
 cp "$BR/icon.svg" "$SRC/flutter/assets/icon.svg"
@@ -100,5 +115,6 @@ grep -q 'RwLock::new("Mirum"' "$CFG" || { echo "Не подменилось на
 grep -q "0xFFC8373B" "$SRC/flutter/lib/common.dart" || { echo "Не подменился цвет"; fail=1; }
 grep -q "PRODUCT_NAME = Mirum" "$XC" || { echo "Не подменилось имя macOS"; fail=1; }
 grep -q 'L"Mirum"' "$SRC/flutter/windows/runner/main.cpp" || { echo "Не подменилось имя Windows"; fail=1; }
+grep -q 'title="[A-Za-z ]*APP_NAME"' "$SRC/flutter/macos/Runner/Base.lproj/MainMenu.xib" && { echo "Не подменилось меню Mac"; fail=1; }
 grep -q "fn mirum_delete_setup" "$SRC/src/platform/windows.rs" || { echo "Нет самоудаления установщика"; fail=1; }
 [ "$fail" = 0 ] && echo "Мирум: исходники подготовлены (RustDesk $RUSTDESK_VERSION)" || exit 1
