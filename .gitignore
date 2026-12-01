@@ -1,0 +1,13 @@
+# Ключи, сертификаты и настройки сервера в этот открытый репозиторий не попадают
+*.p8
+*.p12
+*.cer
+*.pem
+*.key
+*.certSigningRequest
+*.mobileprovision
+id_ed25519*
+*.env
+!*.env.example
+server.env
+.DS_Store
