@@ -55,6 +55,7 @@ RUSTUP_TOOLCHAIN=1.75 flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi
 cp ./flutter/macos/Runner/bridge_generated.h ./flutter/ios/Runner/bridge_generated.h
 
 # 7. Сборка. build.py в конце копирует service в RustDesk.app — у нас Mirum.app, делаем это сами.
+rm -rf ./flutter/build/macos/Build/Products/Release/Mirum.app   # старое приложение не должно попасть в пакет, если сборка упадёт
 python3 build.py --flutter --hwcodec --unix-file-copy-paste --screencapturekit || true
 APP="$SRC/flutter/build/macos/Build/Products/Release/Mirum.app"
 [ -d "$APP" ] || { echo "Mirum.app не собрался, смотри вывод выше"; exit 1; }

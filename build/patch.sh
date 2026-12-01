@@ -62,6 +62,25 @@ rep "$SRC/flutter/lib/desktop/pages/desktop_home_page.dart" '                  C
 # Клиент всегда ходит на наш сервер (он вшит), поэтому подсказка «настройте собственный сервер» не нужна
 rep "$SRC/src/common.rs" 'crate::get_custom_rendezvous_server(get_option("custom-rendezvous-server")).is_empty()' 'false // Мирум: свой сервер вшит в сборку'
 
+# Главное окно по нашему дизайну: client/build/flutter/mirum_home.dart (part-файл главной страницы)
+HOME="$SRC/flutter/lib/desktop/pages/desktop_home_page.dart"
+cp "$HERE/build/flutter/mirum_home.dart" "$SRC/flutter/lib/desktop/pages/mirum_home.dart"
+rep "$HOME" "import '../widgets/button.dart';" "import '../widgets/button.dart';
+import 'package:flutter_hbb/models/peer_model.dart';
+import 'package:flutter_hbb/common/formatter/id_formatter.dart';
+
+part 'mirum_home.dart';"
+rep "$HOME" '    return _buildBlock(
+        child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        buildLeftPane(context),
+        if (!isIncomingOnly) const VerticalDivider(width: 1),
+        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
+      ],
+    ));' '    // Мирум: своё главное окно вместо двух панелей RustDesk
+    return _buildBlock(child: buildMirumHome(context));'
+
 # Меню Mac: «О программе», «Скрыть», «Завершить»
 XIB="$SRC/flutter/macos/Runner/Base.lproj/MainMenu.xib"
 rep "$XIB" 'title="About APP_NAME"' "title=\"О программе «${DISPLAY_NAME}»\""
