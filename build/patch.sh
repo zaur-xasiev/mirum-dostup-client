@@ -51,6 +51,17 @@ rep "$SRC/flutter/lib/desktop/widgets/tabbar_widget.dart" '"RustDesk",
 rep "$SRC/src/lang.rs" '                if !app_name.contains("RustDesk") {
                     s = s.replace("RustDesk", &app_name);' "                if !app_name.contains(\"RustDesk\") {
                     s = s.replace(\"RustDesk\", \"${DISPLAY_NAME}\");"
+# Окно приложения: логотип МирУм, тёмная тема по умолчанию, кирпичный баннер «Разрешения»
+cp "$BR/logo.png" "$SRC/flutter/assets/logo.png"
+cp "$BR/logo_light.png" "$SRC/flutter/assets/logo_light.png"
+rep "$SRC/flutter/lib/common.dart" '    return themeModeFromString(bind.mainGetLocalOption(key: kCommConfKeyTheme));' "    final v = bind.mainGetLocalOption(key: kCommConfKeyTheme);
+    return themeModeFromString(v.isEmpty ? 'dark' : v);"
+rep "$SRC/flutter/lib/desktop/pages/desktop_home_page.dart" '                  Color.fromARGB(255, 226, 66, 188),
+                  Color.fromARGB(255, 244, 114, 124),' '                  Color.fromARGB(255, 200, 55, 59),
+                  Color.fromARGB(255, 226, 71, 74),'
+# Клиент всегда ходит на наш сервер (он вшит), поэтому подсказка «настройте собственный сервер» не нужна
+rep "$SRC/src/common.rs" 'crate::get_custom_rendezvous_server(get_option("custom-rendezvous-server")).is_empty()' 'false // Мирум: свой сервер вшит в сборку'
+
 # Меню Mac: «О программе», «Скрыть», «Завершить»
 XIB="$SRC/flutter/macos/Runner/Base.lproj/MainMenu.xib"
 rep "$XIB" 'title="About APP_NAME"' "title=\"О программе «${DISPLAY_NAME}»\""
