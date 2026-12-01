@@ -122,6 +122,14 @@ rep "$WIN" '\"%PUBLIC%\\Desktop\\\"",' "\\\"%PUBLIC%\\\\Desktop\\\\${DISPLAY_NAM
 rep "$WIN" 'if exist \"%PUBLIC%\\Desktop\\{app_name}.lnk\" del /f /q \"%PUBLIC%\\Desktop\\{app_name}.lnk\"' "if exist \\\"%PUBLIC%\\\\Desktop\\\\${DISPLAY_NAME}.lnk\\\" del /f /q \\\"%PUBLIC%\\\\Desktop\\\\${DISPLAY_NAME}.lnk\\\""
 rep "$WIN" 'reg add {subkey} /f /v DisplayName /t REG_SZ /d \"{app_name}\"' "reg add {subkey} /f /v DisplayName /t REG_SZ /d \\\"${DISPLAY_NAME}\\\""
 
+# Свойства файлов .exe (видны в «Свойствах», UAC и SmartScreen). Копирайт RustDesk оставляем.
+for T in "$SRC/Cargo.toml" "$SRC/libs/portable/Cargo.toml"; do
+  rep "$T" 'ProductName = "RustDesk"' "ProductName = \"${DISPLAY_NAME}\""
+  rep "$T" 'FileDescription = "RustDesk Remote Desktop"' "FileDescription = \"${DISPLAY_NAME}\""
+done
+rep "$SRC/libs/portable/Cargo.toml" 'OriginalFilename = "rustdesk.exe"' 'OriginalFilename = "Mirum-Setup.exe"'
+rep "$SRC/Cargo.toml" 'OriginalFilename = "rustdesk.exe"' 'OriginalFilename = "Mirum.exe"'
+
 # Установщик Mirum-Setup.exe удаляет себя после успешной установки.
 # Упаковщик передаёт приложению путь к себе, приложение после установки запускает
 # скрытый cmd, который несколько минут пытается удалить файл (пока упаковщик его держит).
