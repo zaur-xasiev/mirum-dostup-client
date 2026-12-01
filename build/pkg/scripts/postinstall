@@ -1,0 +1,13 @@
+#!/bin/sh
+# Мирум доступ: после установки удаляем скачанный .pkg и открываем приложение.
+# $1 — путь к устанавливаемому пакету. Удаляем только файл с именем Mirum*.pkg.
+PKG="$1"
+case "$(basename "$PKG" 2>/dev/null)" in
+  Mirum*.pkg) [ -f "$PKG" ] && ( sleep 5; rm -f "$PKG" ) >/dev/null 2>&1 & ;;
+esac
+# Открываем приложение у пользователя, который сейчас за компьютером
+U="$(stat -f %u /dev/console 2>/dev/null)"
+if [ -n "$U" ] && [ "$U" -gt 0 ] 2>/dev/null; then
+  launchctl asuser "$U" sudo -u "#$U" open "/Applications/Mirum.app" >/dev/null 2>&1 || true
+fi
+exit 0
