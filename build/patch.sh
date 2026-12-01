@@ -22,7 +22,8 @@ DISPLAY_NAME="Мирум доступ"
 
 # Точечная замена текста: падает, если места для правки нет (значит, RustDesk поменялся)
 rep() {
-  OLD="$2" NEW="$3" perl -0pi -e 'BEGIN{$o=$ENV{OLD};$n=$ENV{NEW};$c=0} $c+=s/\Q$o\E/$n/; END{exit($c?0:3)}' "$1" \
+  # Переводы строк могут быть CRLF (git на Windows): ищем с \r?\n и сохраняем стиль файла
+  OLD="$2" NEW="$3" perl -0pi -e 'BEGIN{$q=quotemeta($ENV{OLD});$q=~s/\\\n/\\r?\\n/g;$n=$ENV{NEW};$c=0} $nn=$n; $nn=~s/\n/\r\n/g if /\r\n/; $c+=s/$q/$nn/; END{exit($c?0:3)}' "$1" \
     || { echo "Не нашёл место для правки в $1"; exit 1; }
 }
 
@@ -39,23 +40,23 @@ perl -pi -e 's/0xFF0071FF/0xFFC8373B/g; s/0x770071FF/0x77C8373B/g; s/0xAA0071FF/
 # 3b. Заголовки окон «Мирум доступ»
 rep "$SRC/flutter/lib/common.dart" 'String getWindowName({WindowType? overrideType}) {
   final name = bind.mainGetAppNameSync();' "String getWindowName({WindowType? overrideType}) {
-  final name = '$DISPLAY_NAME';"
-rep "$SRC/flutter/lib/main.dart" '              : bind.mainGetAppNameSync(),' "              : '$DISPLAY_NAME',"
+  final name = '${DISPLAY_NAME}';"
+rep "$SRC/flutter/lib/main.dart" '              : bind.mainGetAppNameSync(),' "              : '${DISPLAY_NAME}',"
 # Заголовок вкладок в Windows был вписан как "RustDesk"
 rep "$SRC/flutter/lib/desktop/widgets/tabbar_widget.dart" '"RustDesk",
-                              style: TextStyle(fontSize: 13),' "\"$DISPLAY_NAME\",
+                              style: TextStyle(fontSize: 13),' "\"${DISPLAY_NAME}\",
                               style: TextStyle(fontSize: 13),"
 # Тексты интерфейса: RustDesk сам заменяет слово «RustDesk» на имя приложения (Mirum), ставим видимое имя.
 # Строка «Основано на RustDesk» (powered_by_me) остаётся как есть — это упоминание автора.
 rep "$SRC/src/lang.rs" '                if !app_name.contains("RustDesk") {
                     s = s.replace("RustDesk", &app_name);' "                if !app_name.contains(\"RustDesk\") {
-                    s = s.replace(\"RustDesk\", \"$DISPLAY_NAME\");"
+                    s = s.replace(\"RustDesk\", \"${DISPLAY_NAME}\");"
 # Меню Mac: «О программе», «Скрыть», «Завершить»
 XIB="$SRC/flutter/macos/Runner/Base.lproj/MainMenu.xib"
-rep "$XIB" 'title="About APP_NAME"' "title=\"О программе «$DISPLAY_NAME»\""
-rep "$XIB" 'title="Hide APP_NAME"' "title=\"Скрыть $DISPLAY_NAME\""
-rep "$XIB" 'title="Quit APP_NAME"' "title=\"Завершить $DISPLAY_NAME\""
-perl -pi -e "s/title=\"APP_NAME\"/title=\"$DISPLAY_NAME\"/g" "$XIB"
+rep "$XIB" 'title="About APP_NAME"' "title=\"О программе «${DISPLAY_NAME}»\""
+rep "$XIB" 'title="Hide APP_NAME"' "title=\"Скрыть ${DISPLAY_NAME}\""
+rep "$XIB" 'title="Quit APP_NAME"' "title=\"Завершить ${DISPLAY_NAME}\""
+perl -pi -e "s/title=\"APP_NAME\"/title=\"${DISPLAY_NAME}\"/g" "$XIB"
 
 # 4. Логотип внутри приложения и иконки
 cp "$BR/icon.svg" "$SRC/flutter/assets/icon.svg"
@@ -73,8 +74,8 @@ perl -pi -e 's/PRODUCT_BUNDLE_IDENTIFIER = com\.carriez\.rustdesk;/PRODUCT_BUNDL
 
 # 6. Windows
 RC="$SRC/flutter/windows/runner/Runner.rc"   # файл в UTF-8 (#pragma code_page(65001))
-rep "$RC" '"RustDesk Remote Desktop"' "\"$DISPLAY_NAME\""
-rep "$RC" 'VALUE "ProductName", "RustDesk"' "VALUE \"ProductName\", \"$DISPLAY_NAME\""
+rep "$RC" '"RustDesk Remote Desktop"' "\"${DISPLAY_NAME}\""
+rep "$RC" 'VALUE "ProductName", "RustDesk"' "VALUE \"ProductName\", \"${DISPLAY_NAME}\""
 MAIN="$SRC/flutter/windows/runner/main.cpp"
 perl -pi -e 's/std::wstring app_name = L"RustDesk";/std::wstring app_name = L"Mirum";/' "$MAIN"
 # Заголовок окна до запуска Flutter (кириллица через \u, чтобы не зависеть от кодировки компилятора)
@@ -85,11 +86,11 @@ cp "$BR/icons/icon.ico" "$SRC/flutter/windows/runner/resources/app_icon.ico"
 # Скрипт установки уже переключён на UTF-8 (chcp 65001), так что кириллица в нём работает.
 WIN="$SRC/src/platform/windows.rs"
 rep "$WIN" '"%ProgramData%\\Microsoft\\Windows\\Start Menu\\Programs\\{}",
-        crate::get_app_name()' "\"%ProgramData%\\\\Microsoft\\\\Windows\\\\Start Menu\\\\Programs\\\\$DISPLAY_NAME\""
-rep "$WIN" 'copy /Y \"{tmp_path}\\{app_name}.lnk\" \"{start_menu}\\\"' "copy /Y \\\"{tmp_path}\\\\{app_name}.lnk\\\" \\\"{start_menu}\\\\$DISPLAY_NAME.lnk\\\""
-rep "$WIN" '\"%PUBLIC%\\Desktop\\\"",' "\\\"%PUBLIC%\\\\Desktop\\\\$DISPLAY_NAME.lnk\\\"\","
-rep "$WIN" 'if exist \"%PUBLIC%\\Desktop\\{app_name}.lnk\" del /f /q \"%PUBLIC%\\Desktop\\{app_name}.lnk\"' "if exist \\\"%PUBLIC%\\\\Desktop\\\\$DISPLAY_NAME.lnk\\\" del /f /q \\\"%PUBLIC%\\\\Desktop\\\\$DISPLAY_NAME.lnk\\\""
-rep "$WIN" 'reg add {subkey} /f /v DisplayName /t REG_SZ /d \"{app_name}\"' "reg add {subkey} /f /v DisplayName /t REG_SZ /d \\\"$DISPLAY_NAME\\\""
+        crate::get_app_name()' "\"%ProgramData%\\\\Microsoft\\\\Windows\\\\Start Menu\\\\Programs\\\\${DISPLAY_NAME}\""
+rep "$WIN" 'copy /Y \"{tmp_path}\\{app_name}.lnk\" \"{start_menu}\\\"' "copy /Y \\\"{tmp_path}\\\\{app_name}.lnk\\\" \\\"{start_menu}\\\\${DISPLAY_NAME}.lnk\\\""
+rep "$WIN" '\"%PUBLIC%\\Desktop\\\"",' "\\\"%PUBLIC%\\\\Desktop\\\\${DISPLAY_NAME}.lnk\\\"\","
+rep "$WIN" 'if exist \"%PUBLIC%\\Desktop\\{app_name}.lnk\" del /f /q \"%PUBLIC%\\Desktop\\{app_name}.lnk\"' "if exist \\\"%PUBLIC%\\\\Desktop\\\\${DISPLAY_NAME}.lnk\\\" del /f /q \\\"%PUBLIC%\\\\Desktop\\\\${DISPLAY_NAME}.lnk\\\""
+rep "$WIN" 'reg add {subkey} /f /v DisplayName /t REG_SZ /d \"{app_name}\"' "reg add {subkey} /f /v DisplayName /t REG_SZ /d \\\"${DISPLAY_NAME}\\\""
 
 # Установщик Mirum-Setup.exe удаляет себя после успешной установки.
 # Упаковщик передаёт приложению путь к себе, приложение после установки запускает
